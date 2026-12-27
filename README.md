@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CareerMatch AI
 
-## Getting Started
+Compares a resume with a job description and shows how well they match, which skills are missing and what to improve. Built with Next.js and Google Gemini.
 
-First, run the development server:
+![The upload form for a resume and a job description](docs/screenshot.png)
+
+## What it shows
+
+- An overall match score, with separate scores for skills, experience, projects, keywords and education
+- Strong matches, partial matches, and missing skills by priority
+- Suggestions for the resume
+- Topics to prepare for the interview
+- The details it read from the resume and the job description
+
+The scores are an AI estimate. They are not a real applicant tracking system and do not predict whether you get the job.
+
+## How it works
+
+1. You upload a resume (up to 5 MB) and paste the job description. **Load Demo** fills in an example job.
+2. `src/app/api/analyze/route.ts` reads the text of the resume and sends it to Gemini together with the job description.
+3. Gemini must answer in a fixed JSON structure, which the page shows in four tabs.
+
+The app has no database and stores nothing itself. The text of the resume is sent to Google for the analysis.
+
+## Run it locally
+
+You need Node.js 20.9 or newer.
 
 ```bash
+git clone https://github.com/Amit0730/careermatch-ai.git
+cd careermatch-ai
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Create a file named `.env.local` with your key. The analysis does not work without it:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+GEMINI_API_KEY=your_key
+```
 
-## Learn More
+Get a key from [Google AI Studio](https://aistudio.google.com/apikey). Never commit this file.
 
-To learn more about Next.js, take a look at the following resources:
+## Known issues
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **PDF upload fails.** The code calls `pdf-parse` the way version 1 worked, but version 2 is installed. Use a TXT file for now.
+- The app asks for `gemini-2.5-flash`. Google has [deprecated](https://ai.google.dev/gemini-api/docs/deprecations) it and passes requests on to a newer model. You can set a current model in `src/app/api/analyze/route.ts`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Built with
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, Framer Motion, Google Gen AI SDK
