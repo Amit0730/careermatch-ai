@@ -43,10 +43,11 @@ GEMINI_API_KEY=your_key
 
 Get a key from [Google AI Studio](https://aistudio.google.com/apikey). Never commit this file.
 
-## Known issues
+Optional: `GEMINI_MODEL` picks another model. The default is `gemini-3.5-flash-lite`.
 
-- **PDF upload fails.** The code calls `pdf-parse` the way version 1 worked, but version 2 is installed. Use a TXT file for now.
-- The app asks for `gemini-2.5-flash`. Google has [deprecated](https://ai.google.dev/gemini-api/docs/deprecations) it and passes requests on to a newer model. You can set a current model in `src/app/api/analyze/route.ts`.
+## Limits
+
+- The resume must be a PDF or TXT file that contains text. Scanned pages cannot be read.
 
 ## Built with
 

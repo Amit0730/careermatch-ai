@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI, Type, Schema } from "@google/genai";
+import { PDFParse } from "pdf-parse";
 
-// Initialize Gemini Client
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
+async function readPdf(file: File): Promise<string> {
+  const parser = new PDFParse({ data: new Uint8Array(await file.arrayBuffer()) });
+  try {
+    return (await parser.getText({ pageJoiner: "" })).text;
+  } finally {
+    await parser.destroy();
+  }
+}
 
 // Using response schema to enforce the JSON structure
 const responseSchema: Schema = {
@@ -126,13 +135,19 @@ export async function POST(req: NextRequest) {
     }
 
     // Extract text from resume
+    const fileName = file.name.toLowerCase();
     let resumeText = "";
-    if (file.name.endsWith(".pdf")) {
-      const buffer = Buffer.from(await file.arrayBuffer());
-      const pdfParse = require("pdf-parse");
-      const data = await pdfParse(buffer);
-      resumeText = data.text;
-    } else if (file.name.endsWith(".txt")) {
+    if (fileName.endsWith(".pdf")) {
+      try {
+        resumeText = await readPdf(file);
+      } catch (error) {
+        console.error("Error reading PDF:", error);
+        return NextResponse.json(
+          { error: "This PDF could not be read. Please try another file." },
+          { status: 400 }
+        );
+      }
+    } else if (fileName.endsWith(".txt")) {
       resumeText = await file.text();
     } else {
       return NextResponse.json(
@@ -140,6 +155,22 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    if (!resumeText.trim()) {
+      return NextResponse.json(
+        { error: "No text was found in the file. Scanned resumes are not supported." },
+        { status: 400 }
+      );
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "The analysis needs a GEMINI_API_KEY. See the README." },
+        { status: 503 }
+      );
+    }
+    const ai = new GoogleGenAI({ apiKey });
 
     const prompt = `
       You are an expert ATS (Applicant Tracking System) and technical recruiter.
@@ -156,12 +187,11 @@ export async function POST(req: NextRequest) {
     `;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: MODEL,
       contents: prompt,
       config: {
         responseMimeType: "application/json",
         responseSchema: responseSchema,
-        temperature: 0.2, // Low temperature for more factual analysis
       },
     });
 
